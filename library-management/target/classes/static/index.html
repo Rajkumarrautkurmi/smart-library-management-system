@@ -1,0 +1,987 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Library Management System</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --primary:    #4f46e5;
+      --primary-dk: #3730a3;
+      --primary-lt: #eef2ff;
+      --success:    #059669;
+      --success-lt: #d1fae5;
+      --danger:     #dc2626;
+      --danger-lt:  #fee2e2;
+      --warning:    #d97706;
+      --warning-lt: #fef3c7;
+      --info:       #0284c7;
+      --info-lt:    #e0f2fe;
+      --gray-50:    #f9fafb;
+      --gray-100:   #f3f4f6;
+      --gray-200:   #e5e7eb;
+      --gray-300:   #d1d5db;
+      --gray-400:   #9ca3af;
+      --gray-500:   #6b7280;
+      --gray-600:   #4b5563;
+      --gray-700:   #374151;
+      --gray-800:   #1f2937;
+      --gray-900:   #111827;
+      --radius:     8px;
+      --radius-lg:  12px;
+      --shadow:     0 1px 3px rgba(0,0,0,.10), 0 1px 2px rgba(0,0,0,.06);
+      --shadow-md:  0 4px 6px rgba(0,0,0,.07), 0 2px 4px rgba(0,0,0,.06);
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      font-size: 14px;
+      color: var(--gray-800);
+      background: var(--gray-100);
+      min-height: 100vh;
+    }
+
+    /* ── Sidebar ──────────────────────────────────────────── */
+    .layout { display: flex; min-height: 100vh; }
+
+    .sidebar {
+      width: 220px;
+      background: var(--gray-900);
+      display: flex;
+      flex-direction: column;
+      position: fixed;
+      top: 0; left: 0; bottom: 0;
+      z-index: 100;
+    }
+    .sidebar-brand {
+      padding: 22px 20px 18px;
+      border-bottom: 1px solid rgba(255,255,255,.08);
+    }
+    .sidebar-brand h1 {
+      font-size: 16px;
+      font-weight: 700;
+      color: #fff;
+      letter-spacing: -.3px;
+    }
+    .sidebar-brand p {
+      font-size: 11px;
+      color: var(--gray-400);
+      margin-top: 2px;
+    }
+    .sidebar-nav { flex: 1; padding: 12px 10px; }
+    .nav-section-label {
+      font-size: 10px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: .08em;
+      color: var(--gray-500);
+      padding: 12px 10px 6px;
+    }
+    .nav-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 9px 12px;
+      border-radius: var(--radius);
+      color: var(--gray-400);
+      cursor: pointer;
+      font-size: 13.5px;
+      font-weight: 500;
+      transition: all .15s;
+      margin-bottom: 2px;
+      border: none;
+      background: none;
+      width: 100%;
+      text-align: left;
+    }
+    .nav-item:hover { background: rgba(255,255,255,.06); color: #fff; }
+    .nav-item.active { background: var(--primary); color: #fff; }
+    .nav-item svg { width: 16px; height: 16px; flex-shrink: 0; }
+
+    /* ── Main area ────────────────────────────────────────── */
+    .main { margin-left: 220px; flex: 1; display: flex; flex-direction: column; }
+    .topbar {
+      background: #fff;
+      border-bottom: 1px solid var(--gray-200);
+      padding: 14px 28px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky; top: 0; z-index: 50;
+    }
+    .topbar-title { font-size: 16px; font-weight: 600; color: var(--gray-800); }
+    .topbar-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      color: var(--success);
+      background: var(--success-lt);
+      padding: 4px 10px;
+      border-radius: 20px;
+      font-weight: 500;
+    }
+    .content { padding: 28px; flex: 1; }
+
+    /* ── Pages (tabs) ─────────────────────────────────────── */
+    .page { display: none; }
+    .page.active { display: block; }
+
+    /* ── Stat cards ───────────────────────────────────────── */
+    .stat-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 28px; }
+    .stat-card {
+      background: #fff;
+      border-radius: var(--radius-lg);
+      padding: 20px;
+      box-shadow: var(--shadow);
+      border: 1px solid var(--gray-100);
+    }
+    .stat-card .label { font-size: 12px; color: var(--gray-500); font-weight: 500; margin-bottom: 6px; }
+    .stat-card .value { font-size: 28px; font-weight: 700; color: var(--gray-800); }
+    .stat-card .sub { font-size: 12px; color: var(--gray-400); margin-top: 4px; }
+    .stat-icon {
+      width: 36px; height: 36px;
+      border-radius: 8px;
+      display: flex; align-items: center; justify-content: center;
+      margin-bottom: 12px;
+    }
+    .stat-icon svg { width: 18px; height: 18px; }
+    .stat-icon.blue  { background: var(--info-lt);    color: var(--info); }
+    .stat-icon.green { background: var(--success-lt); color: var(--success); }
+    .stat-icon.amber { background: var(--warning-lt); color: var(--warning); }
+    .stat-icon.red   { background: var(--danger-lt);  color: var(--danger); }
+
+    /* ── Section header ───────────────────────────────────── */
+    .section-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 18px;
+    }
+    .section-header h2 { font-size: 15px; font-weight: 600; color: var(--gray-800); }
+
+    /* ── Card ─────────────────────────────────────────────── */
+    .card {
+      background: #fff;
+      border-radius: var(--radius-lg);
+      border: 1px solid var(--gray-200);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+    .card-header {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--gray-100);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .card-header h3 { font-size: 14px; font-weight: 600; }
+    .card-body { padding: 20px; }
+
+    /* ── Table ────────────────────────────────────────────── */
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; }
+    thead th {
+      text-align: left;
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: .06em;
+      color: var(--gray-500);
+      padding: 10px 16px;
+      border-bottom: 1px solid var(--gray-100);
+      background: var(--gray-50);
+    }
+    tbody tr { border-bottom: 1px solid var(--gray-100); transition: background .12s; }
+    tbody tr:hover { background: var(--gray-50); }
+    tbody tr:last-child { border-bottom: none; }
+    td { padding: 12px 16px; font-size: 13px; color: var(--gray-700); }
+
+    /* ── Badge ────────────────────────────────────────────── */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 3px 9px;
+      border-radius: 20px;
+    }
+    .badge.available  { background: var(--success-lt); color: var(--success); }
+    .badge.issued     { background: var(--warning-lt); color: var(--warning); }
+    .badge.returned   { background: var(--info-lt);    color: var(--info); }
+    .badge.active     { background: var(--primary-lt); color: var(--primary); }
+    .badge-dot { width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
+
+    /* ── Buttons ──────────────────────────────────────────── */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 16px;
+      border-radius: var(--radius);
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: all .15s;
+    }
+    .btn svg { width: 15px; height: 15px; }
+    .btn-primary { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .btn-primary:hover { background: var(--primary-dk); }
+    .btn-outline {
+      background: #fff; color: var(--gray-700);
+      border-color: var(--gray-300);
+    }
+    .btn-outline:hover { background: var(--gray-50); }
+    .btn-danger-sm {
+      padding: 4px 10px; font-size: 12px;
+      background: var(--danger-lt); color: var(--danger);
+      border: none; border-radius: 6px; cursor: pointer;
+    }
+    .btn-danger-sm:hover { background: #fecaca; }
+    .btn-success-sm {
+      padding: 4px 10px; font-size: 12px;
+      background: var(--success-lt); color: var(--success);
+      border: none; border-radius: 6px; cursor: pointer;
+    }
+    .btn-success-sm:hover { background: #a7f3d0; }
+    .btn-sm {
+      padding: 5px 12px; font-size: 12px;
+    }
+
+    /* ── Search bar ───────────────────────────────────────── */
+    .search-bar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+    .search-input-wrap {
+      position: relative;
+      flex: 1;
+    }
+    .search-input-wrap svg {
+      position: absolute;
+      left: 10px; top: 50%;
+      transform: translateY(-50%);
+      width: 15px; height: 15px;
+      color: var(--gray-400);
+    }
+    .search-input {
+      width: 100%;
+      padding: 8px 12px 8px 34px;
+      border: 1px solid var(--gray-300);
+      border-radius: var(--radius);
+      font-size: 13px;
+      outline: none;
+      transition: border-color .15s;
+    }
+    .search-input:focus { border-color: var(--primary); }
+
+    /* ── Form ─────────────────────────────────────────────── */
+    .modal-overlay {
+      display: none;
+      position: fixed; inset: 0;
+      background: rgba(0,0,0,.45);
+      z-index: 200;
+      align-items: center;
+      justify-content: center;
+    }
+    .modal-overlay.open { display: flex; }
+    .modal {
+      background: #fff;
+      border-radius: var(--radius-lg);
+      width: 440px;
+      box-shadow: var(--shadow-md);
+      overflow: hidden;
+    }
+    .modal-header {
+      padding: 18px 20px;
+      border-bottom: 1px solid var(--gray-100);
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .modal-header h3 { font-size: 15px; font-weight: 600; }
+    .modal-close {
+      background: none; border: none; cursor: pointer;
+      color: var(--gray-400); padding: 4px;
+    }
+    .modal-body { padding: 20px; }
+    .modal-footer {
+      padding: 14px 20px;
+      border-top: 1px solid var(--gray-100);
+      display: flex; justify-content: flex-end; gap: 10px;
+    }
+    .form-group { margin-bottom: 16px; }
+    .form-label { display: block; font-size: 12px; font-weight: 500; color: var(--gray-600); margin-bottom: 6px; }
+    .form-input {
+      width: 100%;
+      padding: 9px 12px;
+      border: 1px solid var(--gray-300);
+      border-radius: var(--radius);
+      font-size: 13.5px;
+      outline: none;
+      transition: border-color .15s;
+    }
+    .form-input:focus { border-color: var(--primary); box-shadow: 0 0 0 2px rgba(79,70,229,.12); }
+    .form-select {
+      width: 100%;
+      padding: 9px 12px;
+      border: 1px solid var(--gray-300);
+      border-radius: var(--radius);
+      font-size: 13.5px;
+      background: #fff;
+      outline: none;
+    }
+    .form-select:focus { border-color: var(--primary); }
+
+    /* ── Toast ────────────────────────────────────────────── */
+    #toast {
+      position: fixed; bottom: 24px; right: 24px;
+      background: var(--gray-900); color: #fff;
+      padding: 12px 18px; border-radius: var(--radius);
+      font-size: 13px; font-weight: 500;
+      opacity: 0; transform: translateY(8px);
+      transition: all .25s; z-index: 999;
+      display: flex; align-items: center; gap: 8px;
+      box-shadow: var(--shadow-md);
+      pointer-events: none;
+    }
+    #toast.show { opacity: 1; transform: translateY(0); }
+    #toast.success { background: var(--success); }
+    #toast.error   { background: var(--danger); }
+
+    /* ── Alert ────────────────────────────────────────────── */
+    .alert {
+      padding: 12px 16px;
+      border-radius: var(--radius);
+      font-size: 13px;
+      margin-bottom: 18px;
+    }
+    .alert-error { background: var(--danger-lt); color: var(--danger); border: 1px solid #fca5a5; }
+
+    /* ── Empty state ──────────────────────────────────────── */
+    .empty-state {
+      text-align: center;
+      padding: 48px 20px;
+      color: var(--gray-400);
+    }
+    .empty-state svg { width: 40px; height: 40px; margin: 0 auto 12px; display: block; }
+    .empty-state p { font-size: 13px; }
+
+    /* ── Grid ─────────────────────────────────────────────── */
+    .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+    @media (max-width: 900px) {
+      .stat-grid { grid-template-columns: repeat(2,1fr); }
+      .two-col { grid-template-columns: 1fr; }
+      .sidebar { width: 60px; }
+      .sidebar-brand p, .nav-item span, .nav-section-label { display: none; }
+      .main { margin-left: 60px; }
+    }
+
+    /* ── Activity list ────────────────────────────────────── */
+    .activity-item {
+      display: flex; align-items: flex-start; gap: 12px;
+      padding: 12px 0;
+      border-bottom: 1px solid var(--gray-100);
+    }
+    .activity-item:last-child { border-bottom: none; }
+    .activity-dot {
+      width: 8px; height: 8px; border-radius: 50%;
+      margin-top: 4px; flex-shrink: 0;
+    }
+    .activity-text { font-size: 13px; color: var(--gray-700); }
+    .activity-time { font-size: 11px; color: var(--gray-400); margin-top: 2px; }
+
+    .loader {
+      display: inline-block;
+      width: 14px; height: 14px;
+      border: 2px solid rgba(255,255,255,.3);
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: spin .7s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+  </style>
+</head>
+<body>
+
+<div class="layout">
+
+  <!-- ════════════ SIDEBAR ════════════ -->
+  <aside class="sidebar">
+    <div class="sidebar-brand">
+      <h1>📚 LibraryMS</h1>
+      <p>Management System</p>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="nav-section-label">Menu</div>
+      <button class="nav-item active" onclick="showPage('dashboard', this)">
+        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
+        <span>Dashboard</span>
+      </button>
+      <button class="nav-item" onclick="showPage('books', this)">
+        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
+        <span>Books</span>
+      </button>
+      <button class="nav-item" onclick="showPage('members', this)">
+        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+        <span>Members</span>
+      </button>
+      <button class="nav-item" onclick="showPage('issues', this)">
+        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/></svg>
+        <span>Issue / Return</span>
+      </button>
+    </nav>
+  </aside>
+
+  <!-- ════════════ MAIN ════════════ -->
+  <main class="main">
+    <div class="topbar">
+      <span class="topbar-title" id="page-title">Dashboard</span>
+      <span class="topbar-badge">
+        <span style="width:6px;height:6px;border-radius:50%;background:currentColor"></span>
+        API Connected
+      </span>
+    </div>
+
+    <div class="content">
+
+      <!-- ── DASHBOARD ── -->
+      <section id="page-dashboard" class="page active">
+        <div class="stat-grid">
+          <div class="stat-card">
+            <div class="stat-icon blue">
+              <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
+            </div>
+            <div class="label">Total Books</div>
+            <div class="value" id="stat-total">—</div>
+            <div class="sub">In library catalog</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon green">
+              <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+            </div>
+            <div class="label">Available Books</div>
+            <div class="value" id="stat-avail">—</div>
+            <div class="sub">Ready to issue</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon amber">
+              <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+            </div>
+            <div class="label">Members</div>
+            <div class="value" id="stat-members">—</div>
+            <div class="sub">Registered</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon red">
+              <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
+            </div>
+            <div class="label">Active Issues</div>
+            <div class="value" id="stat-issues">—</div>
+            <div class="sub">Books currently out</div>
+          </div>
+        </div>
+
+        <div class="two-col">
+          <div class="card">
+            <div class="card-header">
+              <h3>Recent Issues</h3>
+              <button class="btn btn-outline btn-sm" onclick="showPage('issues', document.querySelector('[onclick*=\"issues\"]'))">View All</button>
+            </div>
+            <div class="card-body" id="recent-issues-body">
+              <p style="color:var(--gray-400);font-size:13px">Loading...</p>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-header"><h3>Available Books</h3></div>
+            <div class="card-body table-wrap">
+              <table>
+                <thead><tr><th>Title</th><th>Author</th></tr></thead>
+                <tbody id="dash-avail-body"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ── BOOKS ── -->
+      <section id="page-books" class="page">
+        <div class="section-header">
+          <h2>Book Catalog</h2>
+          <button class="btn btn-primary" onclick="openModal('modal-add-book')">
+            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+            Add Book
+          </button>
+        </div>
+        <div class="search-bar">
+          <div class="search-input-wrap">
+            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0"/></svg>
+            <input id="book-search" class="search-input" placeholder="Search by title or author…" oninput="searchBooks(this.value)" />
+          </div>
+          <button class="btn btn-outline" onclick="loadBooks()">All Books</button>
+          <button class="btn btn-outline" onclick="loadAvailableBooks()">Available Only</button>
+        </div>
+        <div class="card">
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Title</th>
+                  <th>Author</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody id="books-table-body">
+                <tr><td colspan="4" style="text-align:center;color:var(--gray-400);padding:32px">Loading books…</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ── MEMBERS ── -->
+      <section id="page-members" class="page">
+        <div class="section-header">
+          <h2>Library Members</h2>
+          <button class="btn btn-primary" onclick="openModal('modal-add-member')">
+            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+            Register Member
+          </button>
+        </div>
+        <div class="card">
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Name</th>
+                  <th>Email</th>
+                  <th>Active Issues</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="members-table-body">
+                <tr><td colspan="5" style="text-align:center;color:var(--gray-400);padding:32px">Loading members…</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ── ISSUES ── -->
+      <section id="page-issues" class="page">
+        <div class="two-col" style="margin-bottom:24px">
+          <!-- Issue Form -->
+          <div class="card">
+            <div class="card-header"><h3>📤 Issue a Book</h3></div>
+            <div class="card-body">
+              <div id="issue-error" class="alert alert-error" style="display:none"></div>
+              <div class="form-group">
+                <label class="form-label">Select Member</label>
+                <select id="issue-member" class="form-select"><option value="">Loading members…</option></select>
+              </div>
+              <div class="form-group">
+                <label class="form-label">Select Book (available only)</label>
+                <select id="issue-book" class="form-select"><option value="">Loading books…</option></select>
+              </div>
+              <button class="btn btn-primary" style="width:100%" onclick="issueBook()">
+                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"/></svg>
+                Issue Book
+              </button>
+            </div>
+          </div>
+          <!-- Return Form -->
+          <div class="card">
+            <div class="card-header"><h3>📥 Return a Book</h3></div>
+            <div class="card-body">
+              <div id="return-error" class="alert alert-error" style="display:none"></div>
+              <div class="form-group">
+                <label class="form-label">Select Active Issue to Return</label>
+                <select id="return-issue" class="form-select"><option value="">Loading active issues…</option></select>
+              </div>
+              <button class="btn btn-outline" style="width:100%;border-color:var(--success);color:var(--success)" onclick="returnBook()">
+                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6"/></svg>
+                Return Book
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- All Issues Table -->
+        <div class="card">
+          <div class="card-header">
+            <h3>All Issue Records</h3>
+            <button class="btn btn-outline btn-sm" onclick="loadIssues()">Refresh</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Issue #</th>
+                  <th>Book</th>
+                  <th>Member</th>
+                  <th>Issue Date</th>
+                  <th>Return Date</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody id="issues-table-body">
+                <tr><td colspan="6" style="text-align:center;color:var(--gray-400);padding:32px">Loading records…</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+    </div><!-- /content -->
+  </main>
+</div>
+
+<!-- ════════════ MODALS ════════════ -->
+
+<!-- Add Book -->
+<div class="modal-overlay" id="modal-add-book">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>Add New Book</h3>
+      <button class="modal-close" onclick="closeModal('modal-add-book')">
+        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" width="18" height="18"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label class="form-label">Book Title *</label>
+        <input type="text" id="new-book-title" class="form-input" placeholder="e.g. Clean Code" />
+      </div>
+      <div class="form-group">
+        <label class="form-label">Author *</label>
+        <input type="text" id="new-book-author" class="form-input" placeholder="e.g. Robert C. Martin" />
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal('modal-add-book')">Cancel</button>
+      <button class="btn btn-primary" id="add-book-btn" onclick="addBook()">Add Book</button>
+    </div>
+  </div>
+</div>
+
+<!-- Add Member -->
+<div class="modal-overlay" id="modal-add-member">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>Register New Member</h3>
+      <button class="modal-close" onclick="closeModal('modal-add-member')">
+        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" width="18" height="18"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label class="form-label">Full Name *</label>
+        <input type="text" id="new-member-name" class="form-input" placeholder="e.g. Ravi Kumar" />
+      </div>
+      <div class="form-group">
+        <label class="form-label">Email *</label>
+        <input type="email" id="new-member-email" class="form-input" placeholder="e.g. ravi@college.edu" />
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal('modal-add-member')">Cancel</button>
+      <button class="btn btn-primary" id="add-member-btn" onclick="addMember()">Register</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div id="toast"></div>
+
+<script>
+  const BASE = 'http://localhost:8080';
+
+  // ── Navigation ─────────────────────────────────────────────────────────────
+  const titles = { dashboard:'Dashboard', books:'Book Catalog', members:'Members', issues:'Issue / Return' };
+
+  function showPage(id, btn) {
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.nav-item').forEach(b => b.classList.remove('active'));
+    document.getElementById('page-' + id).classList.add('active');
+    btn.classList.add('active');
+    document.getElementById('page-title').textContent = titles[id];
+    if (id === 'dashboard') loadDashboard();
+    if (id === 'books')     loadBooks();
+    if (id === 'members')   loadMembers();
+    if (id === 'issues')    loadIssuesPage();
+  }
+
+  // ── API Helper ──────────────────────────────────────────────────────────────
+  async function api(url, method='GET', body=null) {
+    const opts = { method, headers: { 'Content-Type': 'application/json' } };
+    if (body) opts.body = JSON.stringify(body);
+    const r = await fetch(BASE + url, opts);
+    const data = await r.json();
+    if (!r.ok) throw new Error(data.message || 'Request failed');
+    return data;
+  }
+
+  // ── Toast ───────────────────────────────────────────────────────────────────
+  function toast(msg, type='success') {
+    const t = document.getElementById('toast');
+    t.textContent = (type === 'success' ? '✓ ' : '✕ ') + msg;
+    t.className = 'show ' + type;
+    setTimeout(() => t.className = '', 3000);
+  }
+
+  // ── Modal ───────────────────────────────────────────────────────────────────
+  function openModal(id)  { document.getElementById(id).classList.add('open'); }
+  function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+  document.querySelectorAll('.modal-overlay').forEach(o =>
+    o.addEventListener('click', e => { if (e.target === o) o.classList.remove('open'); }));
+
+  // ══════════════════════════════════════════════════════════════════════════
+  // DASHBOARD
+  // ══════════════════════════════════════════════════════════════════════════
+  async function loadDashboard() {
+    try {
+      const [books, avail, members, issues] = await Promise.all([
+        api('/books'), api('/books/available'), api('/members'), api('/issues')
+      ]);
+      document.getElementById('stat-total').textContent   = books.length;
+      document.getElementById('stat-avail').textContent   = avail.length;
+      document.getElementById('stat-members').textContent = members.length;
+      const active = issues.filter(i => !i.returned);
+      document.getElementById('stat-issues').textContent  = active.length;
+
+      // Recent issues
+      const ri = document.getElementById('recent-issues-body');
+      const recent = issues.slice(-5).reverse();
+      if (!recent.length) { ri.innerHTML = '<p style="color:var(--gray-400);font-size:13px">No issues yet</p>'; }
+      else {
+        ri.innerHTML = recent.map(i => `
+          <div class="activity-item">
+            <div class="activity-dot" style="background:${i.returned ? 'var(--info)' : 'var(--warning)'}"></div>
+            <div>
+              <div class="activity-text"><strong>${i.book.title}</strong> → ${i.member.name}</div>
+              <div class="activity-time">${i.issueDate}${i.returnDate ? ' · returned '+i.returnDate : ' · active'}</div>
+            </div>
+          </div>`).join('');
+      }
+
+      // Available books table
+      const ab = document.getElementById('dash-avail-body');
+      ab.innerHTML = avail.slice(0,6).map(b =>
+        `<tr><td>${b.title}</td><td style="color:var(--gray-500)">${b.author}</td></tr>`).join('');
+    } catch(e) { toast('Cannot reach backend: ' + e.message, 'error'); }
+  }
+
+  // ══════════════════════════════════════════════════════════════════════════
+  // BOOKS
+  // ══════════════════════════════════════════════════════════════════════════
+  async function loadBooks() {
+    const tb = document.getElementById('books-table-body');
+    tb.innerHTML = '<tr><td colspan="4" style="text-align:center;color:var(--gray-400);padding:32px">Loading…</td></tr>';
+    try {
+      const books = await api('/books');
+      renderBooks(books);
+    } catch(e) { toast(e.message, 'error'); }
+  }
+
+  async function loadAvailableBooks() {
+    try { renderBooks(await api('/books/available')); }
+    catch(e) { toast(e.message, 'error'); }
+  }
+
+  let searchTimer;
+  function searchBooks(q) {
+    clearTimeout(searchTimer);
+    if (!q.trim()) { loadBooks(); return; }
+    searchTimer = setTimeout(async () => {
+      try { renderBooks(await api('/books/search?keyword=' + encodeURIComponent(q))); }
+      catch(e) { toast(e.message, 'error'); }
+    }, 350);
+  }
+
+  function renderBooks(books) {
+    const tb = document.getElementById('books-table-body');
+    if (!books.length) {
+      tb.innerHTML = '<tr><td colspan="4" style="text-align:center;color:var(--gray-400);padding:32px">No books found</td></tr>';
+      return;
+    }
+    tb.innerHTML = books.map(b => `
+      <tr>
+        <td style="color:var(--gray-400);font-weight:500">${b.bookId}</td>
+        <td style="font-weight:500">${b.title}</td>
+        <td style="color:var(--gray-500)">${b.author}</td>
+        <td>
+          <span class="badge ${b.available ? 'available' : 'issued'}">
+            <span class="badge-dot"></span>
+            ${b.available ? 'Available' : 'Issued'}
+          </span>
+        </td>
+      </tr>`).join('');
+  }
+
+  async function addBook() {
+    const title  = document.getElementById('new-book-title').value.trim();
+    const author = document.getElementById('new-book-author').value.trim();
+    if (!title || !author) { toast('Title and Author are required', 'error'); return; }
+    const btn = document.getElementById('add-book-btn');
+    btn.innerHTML = '<span class="loader"></span> Adding…'; btn.disabled = true;
+    try {
+      await api('/books', 'POST', { title, author });
+      toast('Book added successfully!');
+      closeModal('modal-add-book');
+      document.getElementById('new-book-title').value = '';
+      document.getElementById('new-book-author').value = '';
+      loadBooks();
+    } catch(e) { toast(e.message, 'error'); }
+    btn.innerHTML = 'Add Book'; btn.disabled = false;
+  }
+
+  // ══════════════════════════════════════════════════════════════════════════
+  // MEMBERS
+  // ══════════════════════════════════════════════════════════════════════════
+  async function loadMembers() {
+    const tb = document.getElementById('members-table-body');
+    tb.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--gray-400);padding:32px">Loading…</td></tr>';
+    try {
+      const [members, issues] = await Promise.all([api('/members'), api('/issues')]);
+      if (!members.length) {
+        tb.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--gray-400);padding:32px">No members yet</td></tr>';
+        return;
+      }
+      const activeCount = {};
+      issues.filter(i => !i.returned).forEach(i => {
+        activeCount[i.member.memberId] = (activeCount[i.member.memberId] || 0) + 1;
+      });
+      tb.innerHTML = members.map(m => {
+        const cnt = activeCount[m.memberId] || 0;
+        return `
+          <tr>
+            <td style="color:var(--gray-400);font-weight:500">${m.memberId}</td>
+            <td style="font-weight:500">${m.name}</td>
+            <td style="color:var(--gray-500)">${m.email}</td>
+            <td>
+              <span class="badge ${cnt > 0 ? 'active' : ''}" style="${cnt===0?'background:var(--gray-100);color:var(--gray-400)':''}">
+                ${cnt} / 3 books
+              </span>
+            </td>
+            <td>
+              <button class="btn-success-sm" onclick="viewMemberIssues(${m.memberId},'${m.name}')">View Issues</button>
+            </td>
+          </tr>`;
+      }).join('');
+    } catch(e) { toast(e.message, 'error'); }
+  }
+
+  async function addMember() {
+    const name  = document.getElementById('new-member-name').value.trim();
+    const email = document.getElementById('new-member-email').value.trim();
+    if (!name || !email) { toast('Name and Email are required', 'error'); return; }
+    const btn = document.getElementById('add-member-btn');
+    btn.innerHTML = '<span class="loader"></span> Registering…'; btn.disabled = true;
+    try {
+      await api('/members', 'POST', { name, email });
+      toast('Member registered!');
+      closeModal('modal-add-member');
+      document.getElementById('new-member-name').value = '';
+      document.getElementById('new-member-email').value = '';
+      loadMembers();
+    } catch(e) { toast(e.message, 'error'); }
+    btn.innerHTML = 'Register'; btn.disabled = false;
+  }
+
+  async function viewMemberIssues(id, name) {
+    try {
+      const issues = await api('/members/' + id + '/issued-books');
+      alert(`Active issues for ${name}:\n\n` +
+        (issues.length ? issues.map(i => `• ${i.book.title} (issued: ${i.issueDate})`).join('\n') : 'No active issues'));
+    } catch(e) { toast(e.message, 'error'); }
+  }
+
+  // ══════════════════════════════════════════════════════════════════════════
+  // ISSUES / RETURN
+  // ══════════════════════════════════════════════════════════════════════════
+  async function loadIssuesPage() {
+    try {
+      const [members, avail, issues] = await Promise.all([
+        api('/members'), api('/books/available'), api('/issues')
+      ]);
+      // Member select
+      const ms = document.getElementById('issue-member');
+      ms.innerHTML = '<option value="">— Choose member —</option>' +
+        members.map(m => `<option value="${m.memberId}">${m.name} (ID: ${m.memberId})</option>`).join('');
+
+      // Book select
+      const bs = document.getElementById('issue-book');
+      bs.innerHTML = avail.length
+        ? '<option value="">— Choose book —</option>' + avail.map(b => `<option value="${b.bookId}">${b.title} — ${b.author}</option>`).join('')
+        : '<option value="">No books available</option>';
+
+      // Return select
+      const active = issues.filter(i => !i.returned);
+      const rs = document.getElementById('return-issue');
+      rs.innerHTML = active.length
+        ? '<option value="">— Choose issue record —</option>' + active.map(i => `<option value="${i.issueId}">#${i.issueId} · ${i.book.title} → ${i.member.name}</option>`).join('')
+        : '<option value="">No active issues</option>';
+
+      loadIssues(issues);
+    } catch(e) { toast(e.message, 'error'); }
+  }
+
+  function loadIssues(issues) {
+    if (!issues) { api('/issues').then(d => loadIssues(d)).catch(e => toast(e.message,'error')); return; }
+    const tb = document.getElementById('issues-table-body');
+    if (!issues.length) {
+      tb.innerHTML = '<tr><td colspan="6" style="text-align:center;color:var(--gray-400);padding:32px">No issue records yet</td></tr>';
+      return;
+    }
+    tb.innerHTML = [...issues].reverse().map(i => `
+      <tr>
+        <td style="color:var(--gray-400);font-weight:500">#${i.issueId}</td>
+        <td style="font-weight:500">${i.book.title}</td>
+        <td>${i.member.name}</td>
+        <td>${i.issueDate}</td>
+        <td>${i.returnDate || '<span style="color:var(--gray-400)">—</span>'}</td>
+        <td>
+          <span class="badge ${i.returned ? 'returned' : 'issued'}">
+            <span class="badge-dot"></span>
+            ${i.returned ? 'Returned' : 'Active'}
+          </span>
+        </td>
+      </tr>`).join('');
+  }
+
+  async function issueBook() {
+    const bookId   = document.getElementById('issue-book').value;
+    const memberId = document.getElementById('issue-member').value;
+    const errEl    = document.getElementById('issue-error');
+    errEl.style.display = 'none';
+    if (!bookId || !memberId) { errEl.textContent = 'Please select both a member and a book.'; errEl.style.display='block'; return; }
+    try {
+      await api('/issues/issue', 'POST', { bookId: +bookId, memberId: +memberId });
+      toast('Book issued successfully!');
+      loadIssuesPage();
+    } catch(e) { errEl.textContent = e.message; errEl.style.display = 'block'; }
+  }
+
+  async function returnBook() {
+    const issueId = document.getElementById('return-issue').value;
+    const errEl   = document.getElementById('return-error');
+    errEl.style.display = 'none';
+    if (!issueId) { errEl.textContent = 'Please select an active issue to return.'; errEl.style.display='block'; return; }
+    try {
+      await api('/issues/return/' + issueId, 'PUT');
+      toast('Book returned successfully!');
+      loadIssuesPage();
+    } catch(e) { errEl.textContent = e.message; errEl.style.display = 'block'; }
+  }
+
+  // ── Bootstrap ───────────────────────────────────────────────────────────────
+  loadDashboard();
+</script>
+</body>
+</html>
